@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: core-api-service
+
+  datasource:
+    url: ${CORE_DB_URL:jdbc:postgresql://localhost:5432/core_db}
+    username: ${POSTGRES_USER:finpay}
+    password: ${POSTGRES_PASSWORD:finpay}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-before-deployment}
+    access-token-minutes: 15
+    refresh-token-days: 7
