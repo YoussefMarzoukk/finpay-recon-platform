@@ -1,0 +1,3 @@
+CREATE DATABASE core_db;
+CREATE DATABASE ledger_db;
+CREATE DATABASE recon_db;

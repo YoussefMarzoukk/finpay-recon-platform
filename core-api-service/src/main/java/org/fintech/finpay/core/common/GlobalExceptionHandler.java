@@ -1,6 +1,7 @@
 package org.fintech.finpay.core.common;
 
 import org.fintech.finpay.core.auth.DuplicateEmailException;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -30,6 +31,13 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ApiError handleBadCredentials() {
         return error("INVALID_CREDENTIALS", "Invalid email or password");
+    }
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ApiError> handleApiException(ApiException exception) {
+        return ResponseEntity
+                .status(exception.status())
+                .body(error(exception.code(), exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

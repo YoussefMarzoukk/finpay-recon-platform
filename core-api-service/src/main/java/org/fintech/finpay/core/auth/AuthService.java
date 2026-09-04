@@ -1,6 +1,5 @@
 package org.fintech.finpay.core.auth;
 
-
 import org.fintech.finpay.core.auth.dto.LoginRequest;
 import org.fintech.finpay.core.auth.dto.LoginResponse;
 import org.fintech.finpay.core.auth.dto.RefreshTokenRequest;
@@ -19,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -149,7 +149,8 @@ public class AuthService {
 
     private String hashRefreshToken(String refreshToken) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(refreshToken.getBytes());
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(refreshToken.getBytes(StandardCharsets.UTF_8));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is not available", exception);

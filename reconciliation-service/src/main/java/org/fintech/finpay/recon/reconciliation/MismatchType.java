@@ -1,0 +1,10 @@
+package org.fintech.finpay.recon.reconciliation;
+
+public enum MismatchType {
+    MISSING_INTERNAL_TRANSACTION,
+    MISSING_EXTERNAL_SETTLEMENT,
+    AMOUNT_MISMATCH,
+    CURRENCY_MISMATCH,
+    STATUS_MISMATCH,
+    DUPLICATE_EXTERNAL_REFERENCE
+}

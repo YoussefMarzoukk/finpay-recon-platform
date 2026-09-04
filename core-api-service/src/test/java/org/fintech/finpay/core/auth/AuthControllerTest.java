@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.fintech.finpay.core.auth.token.JwtTokenService;
 import org.fintech.finpay.core.auth.dto.LoginRequest;
 import org.fintech.finpay.core.auth.dto.LoginResponse;
+import org.fintech.finpay.core.auth.dto.RefreshTokenRequest;
 import org.fintech.finpay.core.auth.dto.RegisterRequest;
 import org.fintech.finpay.core.auth.dto.RegisterResponse;
 import org.fintech.finpay.core.common.GlobalExceptionHandler;
@@ -89,6 +90,25 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("access-token"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-token"))
+                .andExpect(jsonPath("$.expiresInSeconds").value(900));
+    }
+
+    @Test
+    void refreshReturnsTokens() throws Exception {
+        RefreshTokenRequest request = new RefreshTokenRequest("refresh-token");
+
+        when(authService.refresh(request)).thenReturn(new LoginResponse(
+                "new-access-token",
+                "refresh-token",
+                900
+        ));
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("new-access-token"))
                 .andExpect(jsonPath("$.refreshToken").value("refresh-token"))
                 .andExpect(jsonPath("$.expiresInSeconds").value(900));
     }

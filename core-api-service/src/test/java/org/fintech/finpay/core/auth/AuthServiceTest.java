@@ -2,6 +2,7 @@ package org.fintech.finpay.core.auth;
 
 import org.fintech.finpay.core.auth.dto.LoginRequest;
 import org.fintech.finpay.core.auth.dto.LoginResponse;
+import org.fintech.finpay.core.auth.dto.RefreshTokenRequest;
 import org.fintech.finpay.core.auth.dto.RegisterRequest;
 import org.fintech.finpay.core.auth.dto.RegisterResponse;
 import org.fintech.finpay.core.auth.token.JwtTokenService;
@@ -155,6 +156,67 @@ class AuthServiceTest {
         ))).isInstanceOf(BadCredentialsException.class);
 
         verify(refreshTokenRepository, never()).save(any(RefreshTokenEntity.class));
+    }
+
+    @Test
+    void refreshReturnsNewAccessTokenAndKeepsExistingRefreshToken() {
+        UserEntity user = user("youssef@example.com", "StrongPassword123!");
+        RefreshTokenEntity storedRefreshToken = new RefreshTokenEntity(
+                UUID.randomUUID(),
+                user,
+                "stored-hash",
+                NOW.plus(1, ChronoUnit.DAYS),
+                NOW.minus(1, ChronoUnit.DAYS)
+        );
+
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(storedRefreshToken));
+        when(jwtTokenService.generateAccessToken(user)).thenReturn("new-access-token");
+        when(jwtTokenService.accessTokenExpiresInSeconds()).thenReturn(900L);
+
+        LoginResponse response = authService.refresh(new RefreshTokenRequest("valid-refresh-token"));
+
+        assertThat(response.accessToken()).isEqualTo("new-access-token");
+        assertThat(response.refreshToken()).isEqualTo("valid-refresh-token");
+        assertThat(response.expiresInSeconds()).isEqualTo(900L);
+    }
+
+    @Test
+    void refreshRejectsRevokedToken() {
+        UserEntity user = user("youssef@example.com", "StrongPassword123!");
+        RefreshTokenEntity storedRefreshToken = new RefreshTokenEntity(
+                UUID.randomUUID(),
+                user,
+                "stored-hash",
+                NOW.plus(1, ChronoUnit.DAYS),
+                NOW.minus(1, ChronoUnit.DAYS)
+        );
+        storedRefreshToken.revoke(NOW.minus(1, ChronoUnit.HOURS));
+
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(storedRefreshToken));
+
+        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest("revoked-refresh-token")))
+                .isInstanceOf(BadCredentialsException.class);
+
+        verify(jwtTokenService, never()).generateAccessToken(any());
+    }
+
+    @Test
+    void refreshRejectsTokenAtExactExpiryTime() {
+        UserEntity user = user("youssef@example.com", "StrongPassword123!");
+        RefreshTokenEntity storedRefreshToken = new RefreshTokenEntity(
+                UUID.randomUUID(),
+                user,
+                "stored-hash",
+                NOW,
+                NOW.minus(7, ChronoUnit.DAYS)
+        );
+
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(storedRefreshToken));
+
+        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest("expired-refresh-token")))
+                .isInstanceOf(BadCredentialsException.class);
+
+        verify(jwtTokenService, never()).generateAccessToken(any());
     }
 
     private UserEntity user(String email, String rawPassword) {

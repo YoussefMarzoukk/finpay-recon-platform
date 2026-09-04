@@ -64,5 +64,107 @@ services:
       kafka:
         condition: service_healthy
 
+  kafka-topic-init:
+    image: confluentinc/cp-kafka:7.8.0
+    container_name: finpay-kafka-topic-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./infra/kafka/create-topics.sh:/create-topics.sh:ro
+    command: ["bash", "/create-topics.sh"]
+
+  core-api-service:
+    build:
+      context: .
+      dockerfile: core-api-service/Dockerfile
+    container_name: finpay-core-api-service
+    ports:
+      - "8080:8080"
+    environment:
+      CORE_DB_URL: jdbc:postgresql://postgres:5432/core_db
+      POSTGRES_USER: ${POSTGRES_USER:-finpay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finpay}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-before-deployment}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-api-key}
+      SEED_ADMIN_ENABLED: ${SEED_ADMIN_ENABLED:-true}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@finpay.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-AdminPassword123!}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-topic-init:
+        condition: service_completed_successfully
+
+  ledger-service:
+    build:
+      context: .
+      dockerfile: ledger-service/Dockerfile
+    container_name: finpay-ledger-service
+    ports:
+      - "8081:8081"
+    environment:
+      LEDGER_DB_URL: jdbc:postgresql://postgres:5432/ledger_db
+      POSTGRES_USER: ${POSTGRES_USER:-finpay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finpay}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-before-deployment}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-topic-init:
+        condition: service_completed_successfully
+
+  reconciliation-service:
+    build:
+      context: .
+      dockerfile: reconciliation-service/Dockerfile
+    container_name: finpay-reconciliation-service
+    ports:
+      - "8082:8082"
+    environment:
+      RECON_DB_URL: jdbc:postgresql://postgres:5432/recon_db
+      POSTGRES_USER: ${POSTGRES_USER:-finpay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finpay}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-before-deployment}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-api-key}
+      CORE_API_BASE_URL: http://core-api-service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-topic-init:
+        condition: service_completed_successfully
+      core-api-service:
+        condition: service_started
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: finpay-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:
+      - core-api-service
+      - ledger-service
+      - reconciliation-service
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: finpay-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   postgres_data:

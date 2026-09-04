@@ -1,0 +1,10 @@
+.git
+.idea
+**/target
+**/.classpath
+**/.project
+**/.settings
+*.log
+.env
+.env.*
+!.env.example

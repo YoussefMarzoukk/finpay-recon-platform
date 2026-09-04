@@ -1,0 +1,87 @@
+{
+  "uid": "finpay-overview",
+  "title": "FinPay Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["finpay"],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Payment Success/Failure Count",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {"expr": "payments_completed_total", "legendFormat": "completed"},
+        {"expr": "payments_failed_total", "legendFormat": "failed"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Payout Failures",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {"expr": "payouts_failed_total", "legendFormat": "failed"}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Reconciliation Mismatches",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {"expr": "reconciliation_mismatches_total", "legendFormat": "mismatches"}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Outbox Backlog",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [
+        {"expr": "outbox_pending_count", "legendFormat": "pending"}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "HTTP Request Latency",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "targets": [
+        {"expr": "rate(http_server_requests_seconds_sum[5m]) / rate(http_server_requests_seconds_count[5m])", "legendFormat": "avg latency"}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "JVM Memory",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "targets": [
+        {"expr": "jvm_memory_used_bytes", "legendFormat": "{{area}} {{id}}"}
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Kafka Consumer Processing Failures",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+      "targets": [
+        {"expr": "kafka_consumer_dlt_published_total", "legendFormat": "DLT published"}
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Error Rate by Service",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+      "targets": [
+        {"expr": "sum by (job) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))", "legendFormat": "{{job}}"}
+      ]
+    }
+  ]
+}

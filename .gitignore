@@ -15,6 +15,12 @@ mcps/
 
 ### Local environment ###
 .env
+.env.*
+!.env.example
+
+### Runtime output ###
+*.log
+logs/
 
 ### Eclipse ###
 .apt_generated

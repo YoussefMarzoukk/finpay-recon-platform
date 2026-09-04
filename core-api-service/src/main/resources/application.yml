@@ -20,20 +20,50 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
 server:
   port: 8080
+
+logging:
+  structured:
+    format:
+      console: logstash
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: always
 
 app:
+  admin:
+    seed:
+      enabled: ${SEED_ADMIN_ENABLED:false}
+      email: ${SEED_ADMIN_EMAIL:admin@finpay.local}
+      password: ${SEED_ADMIN_PASSWORD:AdminPassword123!}
+      full-name: ${SEED_ADMIN_FULL_NAME:FinPay Admin}
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-before-deployment}
     access-token-minutes: 15
     refresh-token-days: 7
+  internal:
+    api-key: ${INTERNAL_API_KEY:dev-internal-api-key}
+  idempotency:
+    ttl-hours: 24
+    lock-minutes: 5
+  outbox:
+    enabled: true
+    batch-size: 50
+    fixed-delay-ms: 2000
+  payout:
+    retry:
+      max-attempts: 3
+      wait-ms: 100
+    fake-provider:
+      force-failure: false
+      force-timeout: false

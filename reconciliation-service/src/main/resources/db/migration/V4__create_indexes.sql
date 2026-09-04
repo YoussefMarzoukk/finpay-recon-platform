@@ -1,0 +1,6 @@
+CREATE INDEX idx_settlement_records_settled_at ON settlement_records(settled_at);
+CREATE INDEX idx_settlement_records_internal_transaction_id ON settlement_records(internal_transaction_id);
+CREATE INDEX idx_settlement_records_external_reference ON settlement_records(external_reference);
+CREATE INDEX idx_reconciliation_mismatches_run_id ON reconciliation_mismatches(reconciliation_run_id);
+CREATE INDEX idx_outbox_events_publishable
+    ON outbox_events(status, next_attempt_at, created_at);
