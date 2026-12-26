@@ -1,16 +1,25 @@
-# Event-Driven Payment and Reconciliation Platform
+# FinPay
 
-FinPay is a Java 21/Spring Boot backend that models the correctness-critical
-parts of a fintech payment platform: authentication, customer accounts,
-idempotent money movement, transactional outbox publishing, Kafka consumers,
-immutable ledger records, settlement reconciliation, and observability.
+FinPay is a Java 21 and Spring Boot project with three services for payments,
+ledger entries and reconciliation. It stores balances in PostgreSQL and uses
+a transactional outbox to publish events to Kafka. The payout provider is simulated.
 
-This is a portfolio project. It uses a fake external payout provider and does
-not process real money.
+## What happens when two transfers arrive at once?
 
-## Project Status
+[The concurrency test](core-api-service/src/test/java/org/fintech/finpay/core/integration/PaymentConcurrencyIntegrationTest.java) starts two €80 transfers from an account with €100.
+It checks that one transfer succeeds, the other fails and both the balance
+and the available balance end at €20. The payment service locks the account
+rows in a consistent order before updating them.
 
-Verified locally on September 4, 2026:
+[The retry test](core-api-service/src/test/java/org/fintech/finpay/core/integration/PaymentIdempotencyIntegrationTest.java) sends the same €30 payment twice with the same idempotency key.
+Both responses return the same payment ID and the balance drops from €100 to €70.
+Reusing the key with a different amount returns HTTP 409.
+
+## Verification
+
+[Passing GitHub Actions run](https://github.com/YoussefMarzoukk/finpay-recon-platform/actions/runs/33877575071) · [All CI runs](https://github.com/YoussefMarzoukk/finpay-recon-platform/actions/workflows/ci.yml)
+
+All 76 tests passed locally on September 4, 2026. To repeat the checks, run
 
 ```bash
 mvn clean verify
@@ -18,9 +27,7 @@ docker compose config
 docker compose -f docker-compose.aws.yml config
 ```
 
-Current verification result: 76 tests, 0 failures, 0 errors, 0 skipped.
-
-The full local stack is designed to run with:
+To start the full stack locally, run
 
 ```bash
 docker compose up -d --build
